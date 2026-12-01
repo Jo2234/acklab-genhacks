@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive lab for understanding retries and idempotency.">
+<title>AckLab · Retry simulator</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap nav">
+    <a class="brand" href="./">Ack<span>Lab</span></a>
+    <a href="https://github.com/Jo2234/acklab-genhacks">Source code ↗</a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <h1>One job. How many writes?</h1>
+    <p>Replay a lost response or slow worker against two retry policies. See what the caller knows, and what the workers actually wrote.</p>
+  </section>
+
+  <section class="setup" aria-labelledby="setup-title">
+    <div class="scenario">
+      <h2 id="setup-title">Failure scenario</h2>
+      <div id="scenario-buttons" class="choices" aria-label="Failure scenario"></div>
+      <p id="scenario-description"></p>
+    </div>
+    <div class="controls">
+      <label>Policy A<select id="left"></select></label>
+      <label>Policy B<select id="right"></select></label>
+      <label>Timeout, ms<input id="timeout" type="number" min="50" max="1500" step="1" required></label>
+      <label>Max attempts<input id="attempts" type="number" min="1" max="3" step="1" required></label>
+    </div>
+  </section>
+
+  <section aria-labelledby="results-title" class="results">
+    <div class="heading">
+      <h2 id="results-title">Results</h2>
+      <button type="button" id="download">Download trace</button>
+    </div>
+    <p id="finding" class="finding" role="status"></p>
+    <div class="compare" id="compare"></div>
+  </section>
+  <details class="notes">
+    <summary>How the simulator works</summary>
+    <p>Every attempt uses the same job key. A timeout starts a retry without cancelling workers already running. An acknowledgment can come from any worker before the caller gives up. If a timeout and an acknowledgment occur together, the acknowledgment wins.</p>
+    <p><strong>Check, then write</strong> reads the key at worker start. Two workers can both see an empty record and later write. <strong>Atomic key + write</strong> commits the key and the modeled side effect in one step. Applying this pattern to real external side effects needs an idempotency guarantee across the system that performs the write.</p>
+    <p>All scenarios are synthetic. The model assumes durable, shared storage, no key expiry, one job and zero network transit time. It does not send real requests.</p>
+  </details>
+</main>
+<footer><div class="wrap">AckLab is a local simulation. Your trace stays in your browser.</div></footer>
+</body>
+</html>
